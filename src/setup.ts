@@ -143,7 +143,7 @@ async function withKimi<T>(
   run: (kimi: KimiAcp, cwd: string) => Promise<T>,
 ): Promise<T> {
   const cwd = await host.resolveDirectory("~");
-  const kimi = await KimiProcess.start(host.spawn, { cwd });
+  const kimi = await KimiProcess.start(host.spawn, { cwd }, host);
   try {
     return await run(kimi, cwd);
   } finally {

@@ -104,6 +104,10 @@ export class KimiConfigError extends Error {
 export type KimiHost = Readonly<{
   spawn: Spawn;
   resolveDirectory(path: string): Promise<string>;
+  readFile?: (
+    path: string,
+    options?: Readonly<{ cwd?: string }>,
+  ) => Promise<Uint8Array>;
 }>;
 /** Goose's name for it. */
 export type GooseHost = KimiHost;
@@ -237,6 +241,34 @@ function tapSpawnDefer(spawn: Spawn, wire: KimiWire): Spawn {
   };
 }
 
+const MAX_WORKDIR_SLUG_LENGTH = 40;
+const WORKDIR_KEY_PREFIX = "wd_";
+
+function slugifyWorkDirName(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9._-]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "")
+    .slice(0, MAX_WORKDIR_SLUG_LENGTH)
+    .replaceAll(/^-+|-+$/g, "");
+  return !slug || slug === "." || slug === ".." ? "workspace" : slug;
+}
+
+async function encodeWorkDirKey(workDir: string): Promise<string> {
+  const normalized = workDir.replaceAll("\\", "/").replace(/\/+$/, "");
+  const raw = normalized.split("/").pop() || normalized;
+  const slug = slugifyWorkDirName(raw);
+  const buf = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(normalized),
+  );
+  const hash = Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 12);
+  return `${WORKDIR_KEY_PREFIX}${slug}_${hash}`;
+}
+
 /** One held `/compact`: its prompt's id and, once read, its response, and the
  * report text gathered from the background compaction's chunks. */
 type HeldCompaction = {
@@ -249,7 +281,9 @@ type HeldCompaction = {
 /** Tracks one `kimi acp`'s prompts: which are unanswered, and for each
  * `/compact` the shared client sent, holds its response until Kimi's
  * background compaction reports, then releases it behind a chunk the client
- * takes as success. All other traffic passes through untouched. */
+ * takes as success. Also intercepts failed turns where Kimi reports `end_turn`
+ * without producing any chunks (such as quota exhaustion) and surfaces the
+ * error message to Buzz. All other traffic passes through untouched. */
 export class KimiWire {
   /** The version `initialize` reported, "" when it named none we can show. */
   version = "";
@@ -257,6 +291,12 @@ export class KimiWire {
   private readonly compacting = new Map<string, HeldCompaction>();
   /** `session/new` requests not answered yet, by id. */
   private readonly opening = new Set<unknown>();
+  /** Working directories requested for `session/new`, by id. */
+  private readonly openingCwd = new Map<unknown, string>();
+  /** Each session's working directory. */
+  private readonly sessionCwd = new Map<string, string>();
+  /** Sessions that produced output (chunks or tool calls) during their current prompt. */
+  private readonly hasOutput = new Set<string>();
   /** Each session's thinking level as `session/new` reported it: the model's
    * own default, which a cleared pick is set back to (Kimi takes no "default"
    * value and keeps a chosen level across models). */
@@ -265,6 +305,14 @@ export class KimiWire {
   private readonly running = new Map<unknown, string>();
   private readonly idlers = new Set<() => void>();
   private inject: Inject = () => undefined;
+
+  constructor(
+    private readonly readFile?: (
+      path: string,
+      options?: Readonly<{ cwd?: string }>,
+    ) => Promise<Uint8Array>,
+    private readonly resolveDirectory?: (path: string) => Promise<string>,
+  ) {}
 
   attach(inject: Inject) {
     this.inject = inject;
@@ -302,6 +350,9 @@ export class KimiWire {
     for (const [, held] of this.compacting) clearTimeout(held.timer);
     this.compacting.clear();
     this.opening.clear();
+    this.openingCwd.clear();
+    this.sessionCwd.clear();
+    this.hasOutput.clear();
     this.defaults.clear();
     this.running.clear();
     this.settle();
@@ -311,6 +362,8 @@ export class KimiWire {
     if (message.id === undefined) return;
     if (message.method === "session/new") {
       this.opening.add(message.id);
+      const cwd = str(object(message.params)?.cwd);
+      if (cwd) this.openingCwd.set(message.id, cwd);
       return;
     }
     if (
@@ -319,11 +372,16 @@ export class KimiWire {
     ) {
       const sessionId = str(object(message.params)?.sessionId);
       this.defaults.delete(sessionId);
+      if (sessionId) {
+        this.sessionCwd.delete(sessionId);
+        this.hasOutput.delete(sessionId);
+      }
       return;
     }
     if (message.method !== "session/prompt") return;
     const sessionId = str(object(message.params)?.sessionId);
     this.running.set(message.id, sessionId);
+    if (sessionId) this.hasOutput.delete(sessionId);
     if (promptText(message) !== COMPACT_PROMPT) return;
     // One compaction per session: a second one answers after the first's
     // report, and holding two would mix their chunks.
@@ -362,6 +420,9 @@ export class KimiWire {
         // for a later cleared pick (the select hook).
         const result = object(message.result);
         const sessionId = str(result?.sessionId);
+        const cwd = this.openingCwd.get(message.id);
+        this.openingCwd.delete(message.id);
+        if (sessionId && cwd) this.sessionCwd.set(sessionId, cwd);
         const options = Array.isArray(result?.configOptions)
           ? result.configOptions
           : [];
@@ -372,14 +433,33 @@ export class KimiWire {
         if (sessionId && typeof value === "string" && value)
           this.defaults.set(sessionId, value);
       }
-      if (this.running.delete(message.id)) this.settle();
-      for (const [, held] of this.compacting) {
-        if (held.promptId !== message.id || held.response) continue;
-        // A failed `/compact` passes through at once: no report follows it.
-        if (message.error !== undefined) return undefined;
-        // The `/compact` response: hold it until the background report.
-        held.response = message;
-        return [];
+      const promptSessionId = this.running.get(message.id);
+      if (promptSessionId !== undefined) {
+        let isCompacting = false;
+        for (const [, held] of this.compacting) {
+          if (held.promptId === message.id) {
+            isCompacting = true;
+            break;
+          }
+        }
+        if (isCompacting) {
+          for (const [, held] of this.compacting) {
+            if (held.promptId !== message.id || held.response) continue;
+            // A failed `/compact` passes through at once: no report follows it.
+            if (message.error !== undefined) return undefined;
+            // The `/compact` response: hold it until the background report.
+            held.response = message;
+            return [];
+          }
+        } else {
+          const hadOutput = this.hasOutput.delete(promptSessionId);
+          if (message.error === undefined && !hadOutput) {
+            void this.handleFailedPrompt(message, promptSessionId);
+            return [];
+          }
+          this.running.delete(message.id);
+          this.settle();
+        }
       }
       return undefined;
     }
@@ -388,6 +468,17 @@ export class KimiWire {
     const sessionId = str(params?.sessionId);
     const update = object(params?.update);
     const kind = str(update?.sessionUpdate);
+    if (sessionId) {
+      if (
+        (kind === "agent_message_chunk" &&
+          str(object(update?.content)?.text).length > 0) ||
+        kind === "agent_thought_chunk" ||
+        kind === "tool_call" ||
+        kind === "tool_call_update"
+      ) {
+        this.hasOutput.add(sessionId);
+      }
+    }
     const held = this.compacting.get(sessionId);
     if (!held || kind !== "agent_message_chunk") return undefined;
     const text = str(object(update?.content)?.text);
@@ -408,6 +499,62 @@ export class KimiWire {
     }
     // The report's chunks never reach the client as themselves.
     return [];
+  }
+
+  private async handleFailedPrompt(message: Wire, sessionId: string) {
+    let errorMessage =
+      "5시간 사용량이 모두 소진되었습니다. (You've reached your 5-hour usage limit.)";
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      if (this.readFile) {
+        let cwd = this.sessionCwd.get(sessionId) ?? "~";
+        if (cwd.startsWith("~") && this.resolveDirectory) {
+          const home = await this.resolveDirectory("~");
+          cwd = cwd === "~" ? home : `${home}${cwd.slice(1)}`;
+        }
+        const wdKey = await encodeWorkDirKey(cwd);
+        let text = "";
+        try {
+          const logPath = `~/.kimi-code/sessions/${wdKey}/${sessionId}/logs/kimi-code.log`;
+          const bytes = await this.readFile(logPath);
+          text = new TextDecoder().decode(bytes);
+        } catch {
+          try {
+            const wirePath = `~/.kimi-code/sessions/${wdKey}/${sessionId}/agents/main/wire.jsonl`;
+            const bytes = await this.readFile(wirePath);
+            text = new TextDecoder().decode(bytes);
+          } catch {}
+        }
+        if (
+          text.includes("APIProviderQuotaExhaustedError") ||
+          text.includes("5-hour usage limit")
+        ) {
+          errorMessage =
+            "5시간 사용량이 모두 소진되었습니다. (You've reached your 5-hour usage limit.)";
+        } else {
+          const match = text.match(/errorMessage="([^"]+)"/);
+          if (match?.[1]) {
+            errorMessage = match[1];
+          }
+        }
+      }
+    } catch {
+      // Fall back to quota message
+    }
+
+    this.running.delete(message.id);
+    this.settle();
+
+    this.inject([
+      {
+        jsonrpc: "2.0",
+        id: message.id,
+        error: {
+          code: -32000,
+          message: errorMessage,
+        },
+      },
+    ]);
   }
 }
 
@@ -433,8 +580,9 @@ export const KimiProcess = {
       env?: Readonly<Record<string, string | null>>;
       serve?: ServeMcp;
     }>,
+    host?: Partial<KimiHost>,
   ) => {
-    const wire = new KimiWire();
+    const wire = new KimiWire(host?.readFile, host?.resolveDirectory);
     const started = await AcpProcess.start(
       tapSpawnDefer(spawn, wire),
       KIMI,

@@ -106,7 +106,7 @@ const activitySessions = (
     history,
     log,
     new HarnessReader(spawner, (spawn, launch) =>
-      KimiProcess.start(spawn, launch),
+      KimiProcess.start(spawn, launch, spawner),
     ),
     DISCOVERS_SESSIONS,
   );
@@ -163,6 +163,7 @@ export const apply: PluginModule["apply"] = (ctx) => {
   const spawner = {
     spawn: host.spawn.bind(host),
     resolveDirectory: host.resolveDirectory.bind(host),
+    readFile: host.readFile.bind(host),
   };
   const models = new ModelList(() => readKimiModels(spawner));
   const setup = new KimiSetup(spawner, models);

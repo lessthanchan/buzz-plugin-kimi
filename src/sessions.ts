@@ -49,10 +49,14 @@ export class SharedProcess {
   get(): Promise<AcpProcess> {
     if (this.ready) return this.ready;
     const ready = (async () =>
-      KimiProcess.start(this.host.spawn, {
-        cwd: await this.host.resolveDirectory("~"),
-        serve: this.serve,
-      }))();
+      KimiProcess.start(
+        this.host.spawn,
+        {
+          cwd: await this.host.resolveDirectory("~"),
+          serve: this.serve,
+        },
+        this.host,
+      ))();
     const forget = () => {
       if (this.ready === ready) this.ready = undefined;
     };
