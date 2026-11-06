@@ -1,29 +1,14 @@
 {
-  "id": "sagmans.opencode",
-  "name": "OpenCode",
+  "id": "cy.kimi",
+  "name": "Kimi",
   "apiVersion": 1,
-  "description": "Run local OpenCode agents in Buzz, with any provider OpenCode supports.",
+  "description": "Run local Kimi Code agents in Buzz, on your `kimi login` account — no API key.",
   "discovery": {
     "category": "agents",
     "tags": ["code", "coding-agents"]
   },
   "host": {
-    "processes": [
-      { "id": "opencode", "program": "opencode", "args": ["acp"] },
-      {
-        "id": "opencode-api",
-        "program": "opencode",
-        "args": ["--standalone", "api"]
-      }
-    ],
-    "commands": [
-      {
-        "id": "models",
-        "program": "opencode",
-        "args": ["--standalone", "models"],
-        "maxOutputBytes": 262144
-      }
-    ],
+    "processes": [{ "id": "kimi", "program": "kimi", "args": ["acp"] }],
     "mcp": true,
     "files": true
   }

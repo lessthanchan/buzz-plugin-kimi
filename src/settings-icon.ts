@@ -8,7 +8,7 @@
 // page changes, nothing matches and the app's own icon stays.
 import ICON_URL from "../icon.png?inline";
 
-const PLUGIN_ID = "sagmans.opencode";
+const PLUGIN_ID = "cy.kimi";
 /** The row's description: an id lookup, because this runs on each page change
  * in the whole app, and a selector over the page would cost more each time. */
 const ROW_ANCHOR_ID = `plugin-description-${PLUGIN_ID}`;

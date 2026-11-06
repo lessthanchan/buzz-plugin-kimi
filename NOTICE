@@ -1,5 +1,13 @@
-buzz-plugin-opencode
+buzz-plugin-kimi
 Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product is adapted from buzz-plugin-opencode
+(https://github.com/sagmans/buzz-plugin-opencode), licensed under the Apache
+License, Version 2.0. The Kimi process adapter (src/kimi.ts), the ACP-based
+model catalog (src/models.ts, src/setup.ts) and the Kimi mark (src/icon.tsx,
+icon.png) are this project's own; the wiring, views, activity record and
+transcripts follow that project's files, and each adapted file names its
+source in a header comment.
 
 This product includes software adapted from Buzz (block/buzz-app),
 Copyright 2026 Block, Inc., licensed under the Apache License, Version 2.0:
@@ -12,7 +20,7 @@ settings.ts). The build puts two files of this plugin in place of two Goose
 modules (vite.config.ts, SWAPS). These files adapt buzz-app code from its
 bundled Goose agent type; each names its source in a header comment:
 
-- src/opencode.ts: replaces src/bundled/goose/goose.ts and keeps its export
+- src/kimi.ts: replaces src/bundled/goose/goose.ts and keeps its export
   names; its hooks follow that file.
 - src/sessions.ts: replaces src/bundled/goose/sessions.ts; from that file.
 - src/setup.ts: reading thinking levels follows src/bundled/goose/setup.ts.
@@ -21,10 +29,10 @@ bundled Goose agent type; each names its source in a header comment:
 - src/activity.tsx: the Activity tab follows src/bundled/goose/tabs.tsx, built
   from the same buzz-app components.
 - src/session-read.ts: reading sessions from the harness, their limits and the
-  first-prompt check follow src/bundled/goose/transcript.ts; shared with this
-  project's other ACP plugin.
+  first-prompt check follow src/bundled/goose/transcript.ts; shared with the
+  OpenCode Buzz plugin's copy.
 - src/transcript.ts: turns from a replay follow src/bundled/goose/transcript.ts;
-  shared with this project's other ACP plugin.
+  shared with the OpenCode Buzz plugin's copy.
 - src/index.ts: the agent type wiring follows src/bundled/goose/index.ts.
 - src/views.tsx: the New agent and Settings views follow
   src/bundled/goose/tabs.tsx, built from the same buzz-app components.
@@ -33,31 +41,9 @@ The build also bundles react-markdown and remark-gfm, with the unified, micromar
 and mdast libraries they use, for the transcripts. Each is licensed under the
 MIT License (@ungap/structured-clone: ISC).
 
-OpenCode is a separate program by its own authors (https://opencode.ai).
-This plugin does not include it; it starts the copy the user installed.
+Kimi Code is a separate program by its own authors
+(https://moonshotai.github.io/kimi-code/). This plugin does not include it;
+it starts the copy the user installed, on the user's own `kimi login` account.
 
-src/icon.tsx and icon.png draw the OpenCode mark from OpenCode's favicon
-(packages/app/public/favicon-v3.svg in https://github.com/anomalyco/opencode),
-with rounded tile corners. That file is licensed under the MIT License:
-
-MIT License
-
-Copyright (c) 2025 opencode
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+src/icon.tsx and icon.png draw a simple K mark on a dark tile, made for this
+plugin; no Kimi brand asset is copied.

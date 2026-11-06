@@ -1,9 +1,10 @@
-// The OpenCode agent type's parts of the app's screens: the New agent dialog
-// and the Settings tab. They are built from the app's own components
-// (ModelPicker, AgentInstructions, the design system), bundled unchanged from
-// the pinned buzz-app clone, and laid out as buzz-app's Goose type lays out
-// its own (src/bundled/goose/tabs.tsx), so an OpenCode agent looks like the
-// app's own agents. `src/react-host.ts` makes them render with Buzz's React.
+// The Kimi agent type's parts of the app's screens: the New agent dialog and
+// the Settings tab. They are built from the app's own components (ModelPicker,
+// AgentInstructions, the design system), bundled unchanged from the pinned
+// buzz-app clone, and laid out as buzz-app's Goose type lays out its own
+// (src/bundled/goose/tabs.tsx), so a Kimi agent looks like the app's own
+// agents. `src/react-host.ts` makes them render with Buzz's React. Adapted
+// from the OpenCode Buzz plugin's views.tsx (Apache-2.0, see NOTICE).
 import { useEffect, useId, useRef, useState } from "react";
 import { AgentInstructions } from "@buzz/features/agents/AgentInstructions";
 import { AgentSaveButton } from "@buzz/features/agents/AgentSaveButton";
@@ -15,23 +16,23 @@ import { Field } from "@buzz/shared/design-system/ui/Field";
 import { Input } from "@buzz/shared/design-system/ui/Input";
 import { Select } from "@buzz/shared/design-system/ui/Select";
 import { SettingsGroup } from "@buzz/shared/design-system/ui/SettingsGroup";
-import { OpenCodeIcon } from "./icon";
+import { KimiIcon } from "./icon";
 import { PanelSaveFooter } from "./save-footer";
 import { type ModelList, splitVariant } from "./models";
-import { DEFAULT_EFFORT, PROCESS_ID } from "./opencode";
-import type { OpenCodeSetup } from "./setup";
+import { DEFAULT_EFFORT, PROCESS_ID } from "./kimi";
+import type { KimiSetup } from "./setup";
 import {
   type Config,
   config as readConfig,
   DEFAULT_CONFIG,
 } from "@buzz/bundled/goose/runtime";
 
-/** The empty model choice: OpenCode's own config picks the model. */
-const DEFAULT_MODEL_LABEL = "OpenCode default";
-const RESET_LABEL = "Use OpenCode default";
+/** The empty model choice: Kimi's own config picks the model. */
+const DEFAULT_MODEL_LABEL = "Kimi default";
+const RESET_LABEL = "Use Kimi default";
 /** The level of a model with no pick, when the model's own is not known. */
 const DEFAULT_LEVEL_LABEL = "Default";
-const CREATE_MODEL_LABEL = "OpenCode model";
+const CREATE_MODEL_LABEL = "Kimi model";
 /** The harness mark beside the model on a library card, as Goose sizes it. */
 const CARD_ICON_SIZE = 18;
 const SCOPES = [
@@ -44,7 +45,7 @@ const SCOPES = [
   },
 ];
 const WORKSPACE_HELP =
-  "The folder OpenCode works in. Use ~/ for your home folder. OpenCode reads, writes and runs commands there as you, with no approval step.";
+  "The folder Kimi works in. Use ~/ for your home folder. Kimi reads, writes and runs commands there as you, with no approval step.";
 const WORKSPACE_ERROR = "Enter an absolute or ~/… workspace path.";
 
 const message = (error: unknown) =>
@@ -125,8 +126,8 @@ function RuntimeFields({
   );
 }
 
-export function createViews(models: ModelList, setup: OpenCodeSetup) {
-  /** OpenCode's models as the picker lists them, each reading its thinking
+export function createViews(models: ModelList, setup: KimiSetup) {
+  /** Kimi's models as the picker lists them, each reading its thinking
    * levels only when its menu opens: a read costs a short-lived process. */
   function useChoices() {
     const [list, retry] = useRead(() => models.ids());
@@ -188,7 +189,7 @@ export function createViews(models: ModelList, setup: OpenCodeSetup) {
           appearance={modelAppearance ?? "outlined"}
           // A card names its harness before the model, as Goose's does.
           {...(modelAppearance && {
-            leading: <OpenCodeIcon size={CARD_ICON_SIZE} />,
+            leading: <KimiIcon size={CARD_ICON_SIZE} />,
           })}
           models={choices}
           value={shown.model}
@@ -214,7 +215,7 @@ export function createViews(models: ModelList, setup: OpenCodeSetup) {
     );
   }
 
-  /** The thinking level turns run on: OpenCode's default, or a variant it
+  /** The thinking level turns run on: Kimi's default, or a level it
    * offers for the model. (As Goose's Thinking field, src/bundled/goose/tabs.tsx.) */
   function ThinkingField({
     model,
@@ -234,7 +235,7 @@ export function createViews(models: ModelList, setup: OpenCodeSetup) {
         value={value}
         {...(!value ? { valueLabel: DEFAULT_LEVEL_LABEL } : {})}
         {...(efforts.status === "error"
-          ? { description: `Could not read OpenCode's levels: ${efforts.error}` }
+          ? { description: `Could not read Kimi's levels: ${efforts.error}` }
           : {})}
         groups={[
           {
@@ -288,7 +289,7 @@ export function createViews(models: ModelList, setup: OpenCodeSetup) {
     );
   }
 
-  /** Every setting of an OpenCode agent, saved together. */
+  /** Every setting of a Kimi agent, saved together. */
   function SettingsTab({
     agent,
     save,

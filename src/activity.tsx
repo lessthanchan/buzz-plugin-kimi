@@ -1,4 +1,4 @@
-// The OpenCode agent type's Activity tab: its sessions and their transcripts,
+// The Kimi agent type's Activity tab: its sessions and their transcripts, adapted from the OpenCode Buzz plugin's copy,
 // laid out as buzz-app's Goose type lays out its own (src/bundled/goose/
 // tabs.tsx, Apache-2.0, see NOTICE), from the app's own components. As Goose's tab
 // reads goose's sessions, this one reads the harness's (./session-read.ts); the
@@ -32,7 +32,7 @@ import type { ActivityRecorder } from "./recorder";
 import type { ActivitySessions, SessionReads } from "./session-read";
 
 /** The type's name for its sessions, in the app's sentences. */
-const HARNESS = "OpenCode";
+const HARNESS = "Kimi";
 /** The characters of an id that name it in a row without a title. */
 const SHORT_ID = 8;
 const BACK_LABEL = "Back to profile";

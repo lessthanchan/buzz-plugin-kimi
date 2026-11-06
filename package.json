@@ -1,8 +1,8 @@
 {
-  "name": "buzz-plugin-opencode",
+  "name": "buzz-plugin-kimi",
   "private": true,
   "type": "module",
-  "description": "Buzz plugin: OpenCode agents. Its own pinned build tools and libraries; buzz-app source from a pinned clone (scripts/link-toolchain).",
+  "description": "Buzz plugin: Kimi Code agents on the owner's `kimi login` account. Its own pinned build tools and libraries; buzz-app source from a pinned clone (scripts/link-toolchain).",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=24"

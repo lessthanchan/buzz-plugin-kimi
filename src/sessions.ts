@@ -1,10 +1,9 @@
-// One agent's OpenCode sessions, in the `opencode acp` process all OpenCode agents
+// One agent's Kimi sessions, in the `kimi acp` process all Kimi agents
 // share. The sessions themselves live in the shared ACP client.
 // Adapted from buzz-app src/bundled/goose/sessions.ts (Apache-2.0, see
-// NOTICE), with Goose's process swapped for OpenCode's. The build puts this
+// NOTICE), with Goose's process swapped for Kimi's. The build puts this
 // module in place of that file (vite.config.ts, SWAPS), so the Goose runtime
-// keeps its exports and names; the storage key stays OpenCode's own, which
-// saved conversations match on.
+// keeps its exports and names; the storage key is this plugin's own.
 import {
   AgentSessions as AcpAgentSessions,
   type SessionsOptions as AcpSessionsOptions,
@@ -12,10 +11,10 @@ import {
 import type { AcpProcess } from "@buzz/features/agent-harness/acp/process";
 import {
   cancelRunning,
-  OpenCodeProcess,
-  type OpenCodeHost,
+  KimiProcess,
+  type KimiHost,
   type ServeMcp,
-} from "./opencode";
+} from "./kimi";
 import type {
   SavedConversation,
   SessionStore,
@@ -34,13 +33,13 @@ export {
   type SessionStore,
 } from "@buzz/features/agent-harness/acp/agent-sessions";
 
-/** The one `opencode acp` every OpenCode agent's sessions open in, started in the
+/** The one `kimi acp` every Kimi agent's sessions open in, started in the
  * home folder when a session first needs it, and again after it exits. One
  * runtime shares one. */
 export class SharedProcess {
   private ready: Promise<AcpProcess> | undefined;
   constructor(
-    private readonly host: OpenCodeHost,
+    private readonly host: KimiHost,
     /** Starts a session's MCP server for its agent's tools. */
     private readonly serve: ServeMcp,
   ) {}
@@ -50,14 +49,14 @@ export class SharedProcess {
   get(): Promise<AcpProcess> {
     if (this.ready) return this.ready;
     const ready = (async () =>
-      OpenCodeProcess.start(this.host.spawn, {
+      KimiProcess.start(this.host.spawn, {
         cwd: await this.host.resolveDirectory("~"),
         serve: this.serve,
       }))();
     const forget = () => {
       if (this.ready === ready) this.ready = undefined;
     };
-    void ready.then((OpenCode) => OpenCode.exited.then(forget), forget);
+    void ready.then((Kimi) => Kimi.exited.then(forget), forget);
     this.ready = ready;
     return ready;
   }
@@ -68,14 +67,14 @@ export class SharedProcess {
     this.ready = undefined;
     void ready
       ?.then(
-        async (OpenCode) => {
-          await cancelRunning(OpenCode);
-          await OpenCode.kill();
+        async (Kimi) => {
+          await cancelRunning(Kimi);
+          await Kimi.kill();
         },
         () => undefined,
       )
       .catch((error: unknown) =>
-        console.warn("OpenCode's process was not stopped", {
+        console.warn("Kimi's process was not stopped", {
           operation: "SharedProcess.stop",
           error,
         }),
@@ -85,10 +84,10 @@ export class SharedProcess {
 
 export type SessionsOptions = Omit<AcpSessionsOptions, "label">;
 
-/** An agent's sessions, in the process all OpenCode agents share. */
+/** An agent's sessions, in the process all Kimi agents share. */
 export class AgentSessions extends AcpAgentSessions {
   constructor(options: SessionsOptions) {
-    super({ ...options, label: "OpenCode" });
+    super({ ...options, label: "Kimi" });
   }
 }
 
@@ -96,15 +95,15 @@ export class AgentSessions extends AcpAgentSessions {
 const PROMPTS_GOOSE = `${PROMPTS_PREFIX}goose:`;
 /** The key saved prompts have always had for this type, and that the app clears
  * when it removes an agent. */
-const PROMPTS_OPENCODE = `${PROMPTS_PREFIX}opencode:`;
+const PROMPTS_KIMI = `${PROMPTS_PREFIX}kimi:`;
 
 /** `store`, with the Goose runtime's saved-prompts key read and written as
- * OpenCode's, so saved prompts stay where they are and no migration runs. Only
+ * Kimi's, so saved prompts stay where they are and no migration runs. Only
  * that key changes, and the runtime keeps nothing else in this store. */
-export function promptsAsOpenCode(store: AgentStore): AgentStore {
+export function promptsAsKimi(store: AgentStore): AgentStore {
   const own = (key: string) =>
     key.startsWith(PROMPTS_GOOSE)
-      ? `${PROMPTS_OPENCODE}${key.slice(PROMPTS_GOOSE.length)}`
+      ? `${PROMPTS_KIMI}${key.slice(PROMPTS_GOOSE.length)}`
       : key;
   return {
     keys: () => store.keys(),
@@ -116,7 +115,7 @@ export function promptsAsOpenCode(store: AgentStore): AgentStore {
       const saved = await store.scan(own(prefix));
       return Object.fromEntries(
         Object.entries(saved).map(([key, value]) => [
-          `${PROMPTS_GOOSE}${key.slice(PROMPTS_OPENCODE.length)}`,
+          `${PROMPTS_GOOSE}${key.slice(PROMPTS_KIMI.length)}`,
           value,
         ]),
       );
@@ -133,7 +132,7 @@ const SAVED_LIMIT = 200;
 export function localSessions(
   storage: Storage,
   agent: string,
-  name = "sagmans.opencode.sessions.v1",
+  name = "cy.kimi.sessions.v1",
 ): SessionStore & {
   /** Saved conversations, most recently used first. */
   list(): [string, SavedConversation][];
@@ -160,7 +159,7 @@ export function localSessions(
       try {
         storage.setItem(name, JSON.stringify(all));
       } catch (error) {
-        console.warn("OpenCode sessions were not saved", error);
+        console.warn("Kimi sessions were not saved", error);
       }
     },
   };

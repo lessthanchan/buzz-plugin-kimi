@@ -2,8 +2,8 @@
 # Repository checks for the plugin, beyond the generic ones in .githooks/lib.
 #
 # Why: Buzz runs plugin.js unsandboxed inside the desktop app, and the plugin
-# starts OpenCode as the user with Buzz tools and file access. A syntax or
-# type error, a manifest that grants more than OpenCode needs, a behavior
+# starts Kimi as the user with Buzz tools and file access. A syntax or
+# type error, a manifest that grants more than Kimi needs, a behavior
 # regression or a leaked private value would ship with the next install. The
 # git hooks call this script (pre-commit: --quick on the staged tree;
 # pre-push: full, on every pushed commit), and contributors run it by hand:
@@ -19,7 +19,7 @@
 #
 # The full run needs a buzz-app clone at the pinned revision, source only, with
 # no package install (README.md, Build): BUZZ_APP_DIR, else the clone this
-# checkout's buzz-app link points to. Its smoke run needs `opencode` on PATH
+# checkout's buzz-app link points to. Its smoke run needs `kimi` on PATH
 # and network access to the smoke model's provider (smoke/run.mjs).
 #
 # Every check fails closed: a missing tool, a tool error or a finding exits 1.
@@ -46,11 +46,10 @@ LOCKFILE=pnpm-lock.yaml
 MANIFEST_ID_RE='^[a-z][a-z0-9.-]{0,79}$'
 MANIFEST_DESCRIPTION_MAX_BYTES=280
 MANIFEST_API_VERSION=1
-# The only host grant the plugin may hold, in canonical JSON: OpenCode's ACP
-# server, one-shot API calls on a private server for steering, its model list
-# from a private server, loopback MCP for the Buzz tools, and files for the
-# workspace folder. Any wider grant (network origins, other programs) fails.
-MANIFEST_HOST_GRANT='{"commands":[{"args":["--standalone","models"],"id":"models","maxOutputBytes":262144,"program":"opencode"}],"files":true,"mcp":true,"processes":[{"args":["acp"],"id":"opencode","program":"opencode"},{"args":["--standalone","api"],"id":"opencode-api","program":"opencode"}]}'
+# The only host grant the plugin may hold, in canonical JSON: Kimi's ACP
+# server, loopback MCP for the Buzz tools, and files for the workspace
+# folder. Any wider grant (network origins, other programs) fails.
+MANIFEST_HOST_GRANT='{"files":true,"mcp":true,"processes":[{"args":["acp"],"id":"kimi","program":"kimi"}]}'
 # Complexity limits match the generic changed-function check, applied here
 # to every function so old code cannot drift past them unnoticed.
 LIZARD_MAX_CCN=15
@@ -70,7 +69,7 @@ MARKDOWNLINT_MIN_VERSION=0.23.2
 LIZARD_MIN_VERSION=1.24.1
 SEMGREP_MIN_VERSION=1.182.0
 TRIVY_MIN_VERSION=0.60.0
-OPENCODE_MIN_VERSION=1.0.0
+KIMI_MIN_VERSION=2.5.0
 # Generic shapes of private data that must never reach a public repository.
 # Real names and handles are deliberately not listed: the guard itself is
 # public. Bracketed first letters keep each pattern from matching its own
@@ -274,7 +273,7 @@ toolchain_clone() {
 }
 
 # Type check, build (with the bundle contract in vite.config.ts) and the
-# end-to-end smoke run against the real `opencode acp`.
+# end-to-end smoke run, when smoke/run.mjs exists (not yet ported to Kimi).
 check_build_and_smoke() {
 	has_file "$BUILD_PLUGIN" || return 0
 	local clone
@@ -287,7 +286,7 @@ check_build_and_smoke() {
 	install_packages
 	node "$BUILD_PLUGIN" || fail "the plugin does not type check or build"
 	has_file "$SMOKE" || return 0
-	require_tool "$CHECK" opencode "$OPENCODE_MIN_VERSION" 'install OpenCode (https://opencode.ai)' opencode --version
+	require_tool "$CHECK" kimi "$KIMI_MIN_VERSION" 'install Kimi Code (https://moonshotai.github.io/kimi-code/)' kimi --version
 	run_with_timeout "$SMOKE_TIMEOUT_SECONDS" node "$SMOKE" || fail "smoke run failed"
 }
 

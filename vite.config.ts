@@ -71,7 +71,7 @@ const REACT_OTHER = /^react(?:-dom)?\//;
  * code imports from the original.
  */
 const SWAPS: Readonly<Record<string, string>> = {
-  "bundled/goose/goose": "src/opencode.ts",
+  "bundled/goose/goose": "src/kimi.ts",
   "bundled/goose/sessions": "src/sessions.ts",
   // Its web worker is a file beside the module, which Plugin API v1 cannot load.
   "features/messages/encode-webp": "src/encode-webp.ts",
@@ -94,7 +94,7 @@ function inside(dir: string, file: string): boolean {
  * part left as an import, which pluginContract then rejects. */
 function reactFromHost(): Plugin {
   return {
-    name: "opencode-react-from-host",
+    name: "kimi-react-from-host",
     enforce: "pre",
     resolveId(source, importer, options) {
       if (source === "react") return REACT_HOST;
@@ -150,7 +150,7 @@ function ownDependencies(): Plugin {
 function swapModules(): Plugin {
   const swaps = new Map<string, string>();
   return {
-    name: "opencode-swap-modules",
+    name: "kimi-swap-modules",
     enforce: "pre",
     buildStart() {
       swaps.clear();
