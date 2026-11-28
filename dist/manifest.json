@@ -1,0 +1,15 @@
+{
+  "id": "cy.kimi",
+  "name": "Kimi",
+  "apiVersion": 1,
+  "description": "Run local Kimi Code agents in Buzz, on your `kimi login` account — no API key.",
+  "discovery": {
+    "category": "agents",
+    "tags": ["code", "coding-agents"]
+  },
+  "host": {
+    "processes": [{ "id": "kimi", "program": "kimi", "args": ["acp"] }],
+    "mcp": true,
+    "files": true
+  }
+}

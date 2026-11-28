@@ -1,5 +1,6 @@
-# Build output: made from the pinned buzz-app clone on each machine.
-/dist/
+# Build output (`dist/`) is committed so Buzz can install directly from GitHub
+# without running a build.
+
 # Link to a local buzz-app clone (scripts/link-toolchain), and installed packages.
 /buzz-app
 /node_modules

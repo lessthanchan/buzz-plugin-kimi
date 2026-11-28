@@ -80,6 +80,27 @@ The build stops when the clone is at another revision or has local edits.
 
 ## Install
 
+Prebuilt artifacts (`dist/manifest.json`, `dist/plugin.js`, `dist/icon.png`)
+are committed in this repository, so you can install directly without building.
+
+### From GitHub (recommended)
+
+1. Open the one-click install link in Buzz (or run `open` on macOS):
+
+   ```text
+   buzz://plugin-install?repository=https%3A%2F%2Fgithub.com%2Flessthanchan%2Fbuzz-plugin-kimi&path=dist
+   ```
+
+   Or in the Buzz desktop app, open **Settings → Plugins → Manage plugins →
+   Add**, enter `https://github.com/lessthanchan/buzz-plugin-kimi` under **Add
+   from Git**, and select **Find**.
+2. Read the grant and accept it (see "Security").
+3. Create an agent: **New agent**, type **Kimi**. Pick a model and write
+   instructions.
+4. Mention the agent in a channel.
+
+### From a local folder (after building)
+
 1. In the Buzz desktop app, open **Settings → Plugins → Manage plugins**.
 2. Select **Add**, then **Browse** under "Add from folder", and choose the
    `dist` folder. It must be **Browse**: a dragged-in folder is copied, so
@@ -89,8 +110,9 @@ The build stops when the clone is at another revision or has local edits.
    instructions.
 5. Mention the agent in a channel.
 
-To update, build again and reload the plugin (the `plugin_reload` tool, or
-disable and enable in Settings).
+To update a local folder install, build again and reload the plugin (the
+`plugin_reload` tool, or disable and enable in Settings). For GitHub installs,
+use **Check for updates** and **Update** in **Settings → Plugins**.
 
 ## Settings
 
